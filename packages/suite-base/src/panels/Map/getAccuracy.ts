@@ -57,15 +57,13 @@ export function getAccuracy(
       try {
         const eigen = eigs(Klatlon);
 
-        // Extract the eigenvector corresponding to the largest eigenvalue (index 1, as they're sorted ascending)
-        // and the eigenvalues. Both correspond to the major axis of the error elipse.
-        const eigenvectorLargest = eigen.eigenvectors[1]!.vector;
-        const eigenvalues = [eigen.eigenvectors[0]!.value, eigen.eigenvectors[1]!.value];
+        // eigenvalues are sorted ascending; index 1 is the largest (major axis)
+        // vectors matrix has eigenvectors as columns: column i corresponds to values[i]
+        const eigenvalues = [subset(eigen.values, index(0)), subset(eigen.values, index(1))];
 
-        // Extract x and y components from the eigenvector (MathCollection)
-        // This is the direction of the major axis of the error ellipse, and is used to calculate the tilt.
-        const eigenvectorX = subset(eigenvectorLargest, index(0));
-        const eigenvectorY = subset(eigenvectorLargest, index(1));
+        // Extract x and y components of the eigenvector for the largest eigenvalue (column 1)
+        const eigenvectorX = subset(eigen.vectors, index(0, 1));
+        const eigenvectorY = subset(eigen.vectors, index(1, 1));
 
         if (
           !isNumber(eigenvectorX) ||

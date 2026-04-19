@@ -67,7 +67,7 @@ export const IMAGE_RENDERABLE_DEFAULT_SETTINGS: ImageRenderableSettings = {
   contrast: INITIAL_CONTRAST,
 };
 
-const VIDEO_FORMATS = new Set(["h264"]);
+const VIDEO_FORMATS = new Set(["h264", "av1"]);
 
 export type ImageUserData = BaseUserData & {
   topic: string;
@@ -127,7 +127,14 @@ export class ImageRenderable extends Renderable<ImageUserData> {
     this.userData.material?.dispose();
     this.userData.geometry?.dispose();
     this.decoder?.terminate();
+    this.videoPlayer?.close();
+    this.videoPlayer = undefined;
     super.dispose();
+  }
+
+  public resetForSeek(): void {
+    this.videoPlayer?.resetForSeek();
+    this.userData.firstMessageTime = undefined;
   }
 
   public updateHeaderInfo(): void {
@@ -284,6 +291,11 @@ export class ImageRenderable extends Renderable<ImageUserData> {
         }
 
         if (!this.videoPlayer) {
+          if (!VideoPlayer.IsSupported()) {
+            throw new Error(
+              "Video decoding requires WebCodecs, which is only available in a secure context (HTTPS or localhost) on a supported browser (Chrome 94+)",
+            );
+          }
           this.videoPlayer = new VideoPlayer();
           this.videoPlayer.on("error", (err) => {
             log.error(err);
@@ -300,6 +312,8 @@ export class ImageRenderable extends Renderable<ImageUserData> {
           const decoderConfig = getVideoDecoderConfig(frameMsg);
           if (decoderConfig != undefined) {
             await videoPlayer.init(decoderConfig);
+            // Anchor timestamps to the first keyframe seen (re-anchors after seek)
+            this.userData.firstMessageTime = toNanoSec(frameMsg.timestamp);
           } else {
             // Raise error so the caller can catch it
             throw new Error("Waiting for keyframe");

@@ -48,6 +48,9 @@ export class VideoPlayer extends EventEmitter<VideoPlayerEventTypes> {
 
   public constructor() {
     super();
+    if (!VideoPlayer.IsSupported()) {
+      throw new Error("VideoDecoder (WebCodecs) is not available in this context");
+    }
     this.#decoderInit = {
       output: (videoFrame: VideoFrame) => {
         this.#pendingFrame?.close();

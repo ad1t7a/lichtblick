@@ -23,7 +23,7 @@ import {
   decodeUYVY,
   decodeYUYV,
 } from "@lichtblick/den/image";
-import { H264, VideoPlayer } from "@lichtblick/den/video";
+import { AV1, H264, VideoPlayer } from "@lichtblick/den/video";
 import { toMicroSec } from "@lichtblick/rostime";
 
 import { CompressedImageTypes, CompressedVideo } from "./ImageTypes";
@@ -44,6 +44,10 @@ export function isVideoKeyframe(frameMsg: CompressedVideo): boolean {
       // Search for an IDR NAL unit to determine if this is a keyframe
       return H264.IsKeyframe(frameMsg.data);
     }
+    case "av1": {
+      // Keyframe if the temporal unit contains an OBU_SEQUENCE_HEADER
+      return AV1.IsKeyframe(frameMsg.data);
+    }
   }
   return false;
 }
@@ -53,6 +57,10 @@ export function getVideoDecoderConfig(frameMsg: CompressedVideo): VideoDecoderCo
     case "h264": {
       // Search for an SPS NAL unit to initialize the decoder. This should precede each keyframe
       return H264.ParseDecoderConfig(frameMsg.data);
+    }
+    case "av1": {
+      // Search for an OBU_SEQUENCE_HEADER to initialize the decoder
+      return AV1.ParseDecoderConfig(frameMsg.data);
     }
   }
 

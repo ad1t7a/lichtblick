@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2023-2026 Bayerische Motoren Werke Aktiengesellschaft (BMW AG)<lichtblick@bmwgroup.com>
 // SPDX-License-Identifier: MPL-2.0
 
-import { H264, VideoPlayer } from "@lichtblick/den/video";
+import { AV1, H264, VideoPlayer } from "@lichtblick/den/video";
 import RosTimeBuilder from "@lichtblick/suite-base/testing/builders/RosTimeBuilder";
 
 import { CompressedImageTypes, CompressedVideo } from "./ImageTypes";
@@ -56,6 +56,24 @@ describe("isVideoKeyframe", () => {
     jest.spyOn(H264, "IsKeyframe").mockReturnValue(false);
     expect(isVideoKeyframe(mockVideoFrame)).toBe(false);
   });
+
+  it("should return true for an av1 keyframe", () => {
+    const mockVideoFrame = createMockVideoFrame({
+      format: "av1",
+      data: new Uint8Array([0x0a, 0x00]), // Mock OBU with SEQUENCE_HEADER type
+    });
+    jest.spyOn(AV1, "IsKeyframe").mockReturnValue(true);
+    expect(isVideoKeyframe(mockVideoFrame)).toBe(true);
+  });
+
+  it("should return false for an av1 non-keyframe", () => {
+    const mockVideoFrame = createMockVideoFrame({
+      format: "av1",
+      data: new Uint8Array([0x32, 0x01, 0x00]), // Mock frame OBU, no SEQUENCE_HEADER
+    });
+    jest.spyOn(AV1, "IsKeyframe").mockReturnValue(false);
+    expect(isVideoKeyframe(mockVideoFrame)).toBe(false);
+  });
 });
 
 describe("getVideoDecoderConfig", () => {
@@ -65,6 +83,16 @@ describe("getVideoDecoderConfig", () => {
     });
     const mockConfig = { codec: "avc1.42E01E" };
     jest.spyOn(H264, "ParseDecoderConfig").mockReturnValue(mockConfig);
+    expect(getVideoDecoderConfig(mockVideoFrame)).toEqual(mockConfig);
+  });
+
+  it("should return a VideoDecoderConfig for av1 format", () => {
+    const mockVideoFrame = createMockVideoFrame({
+      format: "av1",
+      data: new Uint8Array([0x0a, 0x06, 0x08, 0x26, 0x27, 0xfe, 0xf8, 0x00]), // Mock Sequence Header OBU
+    });
+    const mockConfig = { codec: "av01.0.00M.08", codedWidth: 640, codedHeight: 480 };
+    jest.spyOn(AV1, "ParseDecoderConfig").mockReturnValue(mockConfig);
     expect(getVideoDecoderConfig(mockVideoFrame)).toEqual(mockConfig);
   });
 

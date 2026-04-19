@@ -301,6 +301,10 @@ export class ImageMode
   }
 
   public override removeAllRenderables(): void {
+    // Reset the video player on seek so it waits for the next keyframe from the new position
+    // rather than trying to decode frames with stale decoder state.
+    this.imageRenderable?.resetForSeek();
+
     // To avoid flickering while seeking or changing subscriptions, we avoid clearing the
     // ImageRenderable for a short timeout. When a new image message arrives, we cancel the timeout,
     // so the old image will continue displaying until the new one has been decoded.
